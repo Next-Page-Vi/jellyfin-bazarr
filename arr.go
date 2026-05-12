@@ -425,10 +425,7 @@ func (a *Adapter) episode(seriesID int, item JFItem) map[string]any {
 
 func (a *Adapter) fileObject(kind string, parentID int, item JFItem, sources []JFMediaSource, streams []JFMediaStream) map[string]any {
 	source := firstSource(sources)
-	filePath := source.Path
-	if filePath == "" {
-		filePath = item.Path
-	}
+	filePath := item.Path
 	mappedPath := applyPathMappings(filePath, a.cfg.PathMappings)
 	if len(streams) == 0 {
 		streams = source.MediaStreams
@@ -438,8 +435,8 @@ func (a *Adapter) fileObject(kind string, parentID int, item JFItem, sources []J
 		size = fileSize(mappedPath)
 	}
 	if a.cfg.Debug {
-		log.Printf("arr file kind=%s itemId=%s originalPath=%q mappedPath=%q exists=%t size=%d externalSubtitleCount=%d subtitleStreamCount=%d",
-			kind, item.ID, filePath, mappedPath, pathExists(mappedPath), size, externalSubtitleCount(mappedPath), subtitleStreamCount(streams))
+		log.Printf("arr file kind=%s itemId=%s itemPath=%q sourcePath=%q mappedPath=%q exists=%t size=%d externalSubtitleCount=%d subtitleStreamCount=%d",
+			kind, item.ID, item.Path, source.Path, mappedPath, pathExists(mappedPath), size, externalSubtitleCount(mappedPath), subtitleStreamCount(streams))
 	}
 	resolution := resolution(streams)
 	qualityName := qualityName(resolution)
@@ -487,10 +484,6 @@ func (a *Adapter) seriesByArrID(ctx context.Context, id int) (JFItem, error) {
 }
 
 func (a *Adapter) mappedPath(item JFItem) string {
-	source := firstSource(item.MediaSources)
-	if source.Path != "" {
-		return applyPathMappings(source.Path, a.cfg.PathMappings)
-	}
 	return applyPathMappings(item.Path, a.cfg.PathMappings)
 }
 

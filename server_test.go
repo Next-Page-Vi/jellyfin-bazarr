@@ -80,6 +80,57 @@ func TestBazarrEndpoints(t *testing.T) {
 	}
 }
 
+func TestItemPathPreferredOverMediaSourcePath(t *testing.T) {
+	cfg := Config{
+		APIKey:         "secret",
+		JellyfinURL:    "http://jellyfin.local",
+		JellyfinAPIKey: "jf-secret",
+		PathMappings:   []PathMapping{{From: "/library", To: "/media"}},
+		CacheTTL:       time.Minute,
+	}
+	adapter := NewAdapter(cfg, NewJellyfinClient(cfg))
+
+	episode := adapter.episode(1, JFItem{
+		ID:   "episode-a",
+		Name: "Pilot",
+		Path: "/library/Show/Season 01/S01E01.mkv",
+		MediaSources: []JFMediaSource{{
+			ID:   "source-a",
+			Path: "/downloads/releases/raw-file-name.mkv",
+			Size: 123456789,
+		}},
+	})
+	file := episode["episodeFile"].(map[string]any)
+	if got := file["path"]; got != "/media/Show/Season 01/S01E01.mkv" {
+		t.Fatalf("expected item path, got %v", got)
+	}
+	if got := file["relativePath"]; got != "S01E01.mkv" {
+		t.Fatalf("expected item filename, got %v", got)
+	}
+}
+
+func TestMissingItemPathDoesNotFallbackToMediaSourcePath(t *testing.T) {
+	cfg := Config{APIKey: "secret", JellyfinURL: "http://jellyfin.local", JellyfinAPIKey: "jf-secret", CacheTTL: time.Minute}
+	adapter := NewAdapter(cfg, NewJellyfinClient(cfg))
+
+	episode := adapter.episode(1, JFItem{
+		ID:   "episode-a",
+		Name: "Pilot",
+		MediaSources: []JFMediaSource{{
+			ID:   "source-a",
+			Path: "/downloads/releases/raw-file-name.mkv",
+			Size: 123456789,
+		}},
+	})
+	file := episode["episodeFile"].(map[string]any)
+	if got := file["path"]; got != "" {
+		t.Fatalf("expected empty path without item path, got %v", got)
+	}
+	if got := episode["hasFile"]; got != false {
+		t.Fatalf("expected hasFile=false without item path, got %v", got)
+	}
+}
+
 func TestBazarrOptionalEndpoints(t *testing.T) {
 	root := t.TempDir()
 	if err := os.Mkdir(filepath.Join(root, "shows"), 0o755); err != nil {
