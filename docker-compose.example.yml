@@ -1,0 +1,28 @@
+services:
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    restart: unless-stopped
+    ports:
+      - "6767:6767"
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: "Etc/UTC"
+    volumes:
+      - ./bazarr/config:/config
+      - /host/media:/media
+
+  jellyfin-bazarr:
+    image: ghcr.io/next-page-vi/jellyfin-bazarr:latest
+    container_name: jellyfin-bazarr
+    restart: unless-stopped
+    environment:
+      JB_API_KEY: "<bazarr-api-key>"
+      JELLYFIN_URL: "http://jellyfin:8096"
+      JELLYFIN_API_KEY: "<jellyfin-api-key>"
+      JELLYFIN_USER_ID: "<optional-jellyfin-user-id>"
+      JB_PATH_MAPPINGS: "/jellyfin/media=/media"
+      JB_DEBUG: "0"
+    volumes:
+      - /host/media:/media:ro

@@ -1,0 +1,6 @@
+jellyfin-bazarr
+*.test
+.gocache/
+.env
+.env.*
+!.env.example

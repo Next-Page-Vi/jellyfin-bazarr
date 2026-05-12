@@ -1,0 +1,7 @@
+.git
+.github
+.gocache
+Dockerfile
+docker-compose.yml
+jellyfin-bazarr
+*.test
